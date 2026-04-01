@@ -67,7 +67,7 @@ app = FastAPI()
 
 @app.get("/")
 def root():
-    return {"message": "🚀 API is Running Successfully!"}
+    return {"message": "🚀 Ulcer Prediction API Running"}
 
 
 # =====================
@@ -97,28 +97,28 @@ def predict(data: InputData):
         df = pd.DataFrame([data.dict()])
 
         prediction = model.predict(df)
-
-        # 🟢 probability (لو موجود)
-        if hasattr(model, "predict_proba"):
-            prob = model.predict_proba(df)[0][1]
-        else:
-            prob = 0.0
-
         pred = int(prediction[0])
+
+        # ✅ probability الصح
+        if hasattr(model, "predict_proba"):
+            probs = model.predict_proba(df)[0]
+            prob = float(probs[pred])
+        else:
+            prob = float(pred)
 
         # =====================
         # NOTE (ذكي)
         # =====================
-        if prob > 0.75:
+        if pred == 1 and prob > 0.75:
             note = "🚨 High risk of ulcer worsening – seek medical attention"
-        elif prob > 0.5:
+        elif pred == 1:
             note = "⚠️ Moderate risk – monitor foot condition closely"
         else:
             note = "✅ Low risk – continue normal care"
 
         return {
             "prediction": pred,
-            "probability": float(prob),
+            "probability": prob,
             "note": note
         }
 
