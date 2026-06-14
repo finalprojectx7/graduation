@@ -95,32 +95,41 @@ class InputData(BaseModel):
 def predict(data: InputData):
     try:
         df = pd.DataFrame([data.dict()])
-
         prediction = model.predict(df)
         pred = int(prediction[0])
 
-        # ✅ probability الصح
+        # دايماً احتمال الـ class 1 (الـ risk)
         if hasattr(model, "predict_proba"):
             probs = model.predict_proba(df)[0]
-            prob = float(probs[pred])
+            risk_prob = float(probs[1])
         else:
-            prob = float(pred)
+            risk_prob = float(pred)
 
-        # =====================
-        # NOTE (ذكي)
-        # =====================
-        if pred == 1 and prob > 0.75:
+        # levels بناءً على الاحتمالية
+        if pred == 0:
+            risk_level = "No Risk"
+            note = "✅ Low risk – continue normal care"
+        elif risk_prob >= 0.85:
+            risk_level = "Critical"
+            note = "🚨 Critical risk – seek immediate medical attention"
+        elif risk_prob >= 0.70:
+            risk_level = "High"
             note = "🚨 High risk of ulcer worsening – seek medical attention"
-        elif pred == 1:
+        elif risk_prob >= 0.55:
+            risk_level = "Moderate"
             note = "⚠️ Moderate risk – monitor foot condition closely"
         else:
-            note = "✅ Low risk – continue normal care"
+            risk_level = "Low"
+            note = "⚠️ Low-moderate risk – keep monitoring"
 
         return {
             "prediction": pred,
-            "probability": prob,
+            "risk_probability": round(risk_prob, 3),
+            "risk_level": risk_level,
             "note": note
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
